@@ -6,16 +6,25 @@ import numpy as np
 from datetime import date as date_type
 
 # ─── SUPABASE CONNECTION
+DB_OK = False
+DB_ERROR = ""
+sb = None
+
 @st.cache_resource
 def get_supabase():
     from supabase import create_client
-    return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
+    url = st.secrets.get("SUPABASE_URL", "")
+    key = st.secrets.get("SUPABASE_KEY", "")
+    if not url or not key:
+        raise ValueError("SUPABASE_URL or SUPABASE_KEY missing from secrets")
+    return create_client(url, key)
 
 try:
     sb = get_supabase()
     DB_OK = True
-except Exception:
+except Exception as e:
     DB_OK = False
+    DB_ERROR = str(e)
 
 # ─── PAGE CONFIG
 st.set_page_config(
@@ -1042,7 +1051,8 @@ with tab5:
     st.caption("Zonal heads log site visits, observations, and flag issues.")
 
     if not DB_OK:
-        st.error("Database not connected. Check SUPABASE_URL and SUPABASE_KEY in Streamlit secrets.")
+        st.error(f"Database not connected: {DB_ERROR}")
+        st.info("Check SUPABASE_URL and SUPABASE_KEY in Streamlit secrets.")
         st.stop()
 
     site_list = sorted(df["Site Name"].dropna().unique().tolist())
@@ -1122,7 +1132,8 @@ with tab6:
     st.caption("Site engineers view issues flagged during inspections and mark them resolved.")
 
     if not DB_OK:
-        st.error("Database not connected. Check SUPABASE_URL and SUPABASE_KEY in Streamlit secrets.")
+        st.error(f"Database not connected: {DB_ERROR}")
+        st.info("Check SUPABASE_URL and SUPABASE_KEY in Streamlit secrets.")
         st.stop()
 
     site_list2 = sorted(df["Site Name"].dropna().unique().tolist())
@@ -1181,4 +1192,3 @@ st.caption(
     "EPC Site Launch Tracker &nbsp;·&nbsp; Built with Streamlit & Plotly "
     "&nbsp;·&nbsp; Data accurate as of upload time &nbsp;·&nbsp; Internal use only"
 )
-
